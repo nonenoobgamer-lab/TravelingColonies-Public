@@ -13,9 +13,6 @@ namespace TravelingColonies
         private const int MinTraits = 2;
         private const int MaxTraits = 4;
 
-        // Match the choice-letter timeout (1 day).
-        private const int VisitDurationTicks = ChoiceLetter_TravelingColony.TimeoutTicks;
-
         protected override bool CanFireNowSub(IncidentParms parms)
         {
             return parms.target is Map map && map.mapPawns.FreeColonistsSpawnedCount > 0;
@@ -68,12 +65,11 @@ namespace TravelingColonies
                 return false;
             }
 
-            // Keep them on the map as visitors until the player chooses.
-            LordJob_VisitColony visitJob = new LordJob_VisitColony(
-                pendingFaction,
-                entryCell,
-                VisitDurationTicks);
-            LordMaker.MakeNewLord(pendingFaction, visitJob, map, arrivals);
+            // Idle near the entry point. No auto-exit lord — letter timeout / reject handles leaving,
+            // and arrested pawns stay under vanilla prisoner logic.
+            LordJob_DefendPoint defendJob = new LordJob_DefendPoint(entryCell);
+            LordMaker.MakeNewLord(pendingFaction, defendJob, map, arrivals);
+            GameComponent_TravelingColonyScheduler.Active?.RegisterArrivals(arrivals);
 
             string peopleWord = arrivals.Count == 1
                 ? "TravelingColonyJoinsPerson".Translate()

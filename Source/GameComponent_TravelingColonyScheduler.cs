@@ -1,11 +1,12 @@
+using System.Collections.Generic;
 using RimWorld;
 using Verse;
 
 namespace TravelingColonies
 {
     /// <summary>
-    /// Fires the traveling colony join incident every 2–6 in-game days.
-    /// Auto-discovered by RimWorld via the Game constructor.
+    /// Fires the traveling colony join incident every 2–6 in-game days,
+    /// and keeps arrested travelers under normal prisoner logic.
     /// </summary>
     public class GameComponent_TravelingColonyScheduler : GameComponent
     {
@@ -14,10 +15,37 @@ namespace TravelingColonies
         public const int TicksPerDay = 60000;
 
         private int nextEventTick;
+        private List<Pawn> pendingArrivals = new List<Pawn>();
 
-        // RimWorld FillComponents passes Game; base GameComponent is parameterless in 1.6.
         public GameComponent_TravelingColonyScheduler(Game game)
         {
+        }
+
+        public static GameComponent_TravelingColonyScheduler Active =>
+            Current.Game?.GetComponent<GameComponent_TravelingColonyScheduler>();
+
+        public void RegisterArrivals(IEnumerable<Pawn> pawns)
+        {
+            if (pawns == null)
+            {
+                return;
+            }
+
+            foreach (Pawn pawn in pawns)
+            {
+                if (pawn != null && !pendingArrivals.Contains(pawn))
+                {
+                    pendingArrivals.Add(pawn);
+                }
+            }
+        }
+
+        public void UnregisterArrival(Pawn pawn)
+        {
+            if (pawn != null)
+            {
+                pendingArrivals.Remove(pawn);
+            }
         }
 
         public override void StartedNewGame()
@@ -31,10 +59,17 @@ namespace TravelingColonies
             {
                 ScheduleNext();
             }
+
+            pendingArrivals?.RemoveAll(p => p == null || p.Destroyed);
         }
 
         public override void GameComponentTick()
         {
+            if (Find.TickManager.TicksGame % 30 == 0)
+            {
+                EnforceCustodyLogic();
+            }
+
             if (Find.TickManager.TicksGame < nextEventTick)
             {
                 return;
@@ -47,6 +82,42 @@ namespace TravelingColonies
         public override void ExposeData()
         {
             Scribe_Values.Look(ref nextEventTick, "nextEventTick", 0);
+            Scribe_Collections.Look(ref pendingArrivals, "pendingArrivals", LookMode.Reference);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && pendingArrivals == null)
+            {
+                pendingArrivals = new List<Pawn>();
+            }
+        }
+
+        private void EnforceCustodyLogic()
+        {
+            if (pendingArrivals == null || pendingArrivals.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = pendingArrivals.Count - 1; i >= 0; i--)
+            {
+                Pawn pawn = pendingArrivals[i];
+                if (pawn == null || pawn.Destroyed || pawn.Dead)
+                {
+                    pendingArrivals.RemoveAt(i);
+                    continue;
+                }
+
+                // Accepted as a free colonist — no longer our visitor.
+                if (TravelingColonyPawnUtility.IsFreeColonist(pawn))
+                {
+                    pendingArrivals.RemoveAt(i);
+                    continue;
+                }
+
+                // Arrested / enslaved: drop visitor lord control so cell/prisoner AI works.
+                if (TravelingColonyPawnUtility.IsHeldByColony(pawn))
+                {
+                    TravelingColonyPawnUtility.ReleaseFromVisitorControl(pawn);
+                }
+            }
         }
 
         private void ScheduleNext()

@@ -25,7 +25,6 @@ namespace TravelingColonies
                     return false;
                 }
 
-                // Respect the 1-day LetterWithTimeout expiry.
                 return !TimeoutPassed;
             }
         }
@@ -40,12 +39,12 @@ namespace TravelingColonies
                     yield break;
                 }
 
-                List<Pawn> living = LivingPawns();
+                List<Pawn> joinable = JoinablePawns();
 
                 DiaOption accept = new DiaOption("AcceptButton".Translate());
                 accept.action = Accept;
                 accept.resolveTree = true;
-                if (living.Count == 0)
+                if (joinable.Count == 0)
                 {
                     accept.Disable("TravelingColonyNoPawnsLeft".Translate());
                 }
@@ -90,12 +89,13 @@ namespace TravelingColonies
         {
             base.Removed();
 
-            // Timed out with no decision — send them away.
+            // Timed out — only free visitors leave. Prisoners stay under colony custody.
             if (!resolved)
             {
                 foreach (Pawn pawn in LivingPawns())
                 {
-                    if (pawn.Faction != Faction.OfPlayer)
+                    if (!TravelingColonyPawnUtility.IsHeldByColony(pawn)
+                        && !TravelingColonyPawnUtility.IsFreeColonist(pawn))
                     {
                         MakeLeave(pawn);
                     }
@@ -106,11 +106,17 @@ namespace TravelingColonies
         private void Accept()
         {
             resolved = true;
-            List<Pawn> living = LivingPawns();
-            foreach (Pawn pawn in living)
+            List<Pawn> joinable = JoinablePawns();
+            foreach (Pawn pawn in joinable)
             {
                 Lord lord = pawn.GetLord();
                 lord?.Notify_PawnLost(pawn, PawnLostCondition.ForcedToJoinOtherLord);
+
+                // Recruit prisoners/slaves the normal way before making them colonists.
+                if (pawn.guest != null && (pawn.IsPrisoner || pawn.IsSlave))
+                {
+                    pawn.guest.SetGuestStatus(null);
+                }
 
                 if (pawn.Faction != Faction.OfPlayer)
                 {
@@ -118,9 +124,10 @@ namespace TravelingColonies
                 }
 
                 pawn.jobs?.EndCurrentJob(JobCondition.InterruptForced, startNewJob: false);
+                GameComponent_TravelingColonyScheduler.Active?.UnregisterArrival(pawn);
             }
 
-            TravelingColonyGifts.DeliverGiftsToColony(living, gifts);
+            TravelingColonyGifts.DeliverGiftsToColony(joinable, gifts);
             Find.LetterStack.RemoveLetter(this);
         }
 
@@ -129,6 +136,14 @@ namespace TravelingColonies
             resolved = true;
             foreach (Pawn pawn in LivingPawns())
             {
+                // Do not force prisoners/slaves out of cells — vanilla custody stays in control.
+                if (TravelingColonyPawnUtility.IsHeldByColony(pawn))
+                {
+                    TravelingColonyPawnUtility.ReleaseFromVisitorControl(pawn);
+                    GameComponent_TravelingColonyScheduler.Active?.UnregisterArrival(pawn);
+                    continue;
+                }
+
                 MakeLeave(pawn);
             }
 
@@ -145,6 +160,14 @@ namespace TravelingColonies
             return pawns.Where(p => p != null && !p.Destroyed && !p.Dead).ToList();
         }
 
+        private List<Pawn> JoinablePawns()
+        {
+            // Free visitors, or prisoners/slaves you can still recruit via Accept.
+            return LivingPawns()
+                .Where(p => !TravelingColonyPawnUtility.IsFreeColonist(p))
+                .ToList();
+        }
+
         private static void MakeLeave(Pawn pawn)
         {
             if (pawn == null || pawn.Destroyed)
@@ -152,8 +175,15 @@ namespace TravelingColonies
                 return;
             }
 
+            if (TravelingColonyPawnUtility.IsHeldByColony(pawn))
+            {
+                return;
+            }
+
             Lord lord = pawn.GetLord();
             lord?.Notify_PawnLost(pawn, PawnLostCondition.ForcedByPlayerAction);
+
+            GameComponent_TravelingColonyScheduler.Active?.UnregisterArrival(pawn);
 
             if (!pawn.Spawned)
             {
