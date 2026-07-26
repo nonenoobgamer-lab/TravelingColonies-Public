@@ -3,6 +3,7 @@
   <name>Traveling Colonies</name>
   <author>jeffr</author>
   <packageId>jeffr.TravelingColonies</packageId>
+  <modVersion IgnoreIfNoMatchingField="True">1.0.0</modVersion>
   <description>Every 2 in-game days, a traveling colony of 1–5 people arrives looking for a permanent home.
 
 How it works:
