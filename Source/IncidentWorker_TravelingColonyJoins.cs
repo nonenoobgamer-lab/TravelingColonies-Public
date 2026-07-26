@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using RimWorld;
 using Verse;
 using Verse.AI.Group;
@@ -9,6 +10,8 @@ namespace TravelingColonies
     {
         private const int MinPawns = 1;
         private const int MaxPawns = 5;
+        private const int MinTraits = 2;
+        private const int MaxTraits = 4;
 
         // Match the choice-letter timeout (1 day).
         private const int VisitDurationTicks = ChoiceLetter_TravelingColony.TimeoutTicks;
@@ -46,6 +49,7 @@ namespace TravelingColonies
                 }
 
                 ApplySkills(pawn);
+                ApplyRandomTraits(pawn);
 
                 IntVec3 cell = CellFinder.RandomClosewalkCellNear(entryCell, map, 10);
                 if (!cell.IsValid)
@@ -127,7 +131,58 @@ namespace TravelingColonies
                 colonistRelationChanceFactor: 0.1f,
                 allowPregnant: false);
 
-            return PawnGenerator.GeneratePawn(request);
+            if (ModsConfig.BiotechActive)
+            {
+                XenotypeDef xenotype = PickRandomXenotypeWithGenes();
+                if (xenotype != null)
+                {
+                    request.ForcedXenotype = xenotype;
+                }
+            }
+
+            Pawn pawn = PawnGenerator.GeneratePawn(request);
+
+            // Ensure they have genes even if generation fell back to Baseliner.
+            if (ModsConfig.BiotechActive && pawn?.genes != null)
+            {
+                EnsureHasGenes(pawn);
+            }
+
+            return pawn;
+        }
+
+        private static XenotypeDef PickRandomXenotypeWithGenes()
+        {
+            List<XenotypeDef> options = DefDatabase<XenotypeDef>.AllDefsListForReading
+                .Where(x => x != null && x.genes != null && x.genes.Count > 0)
+                .ToList();
+
+            // Prefer non-Baseliner xenotypes so arrivals clearly "have genes".
+            List<XenotypeDef> nonBaseline = options
+                .Where(x => x != XenotypeDefOf.Baseliner)
+                .ToList();
+
+            if (nonBaseline.Count > 0)
+            {
+                return nonBaseline.RandomElement();
+            }
+
+            return options.Count > 0 ? options.RandomElement() : null;
+        }
+
+        private static void EnsureHasGenes(Pawn pawn)
+        {
+            if (pawn.genes.GenesListForReading != null
+                && pawn.genes.GenesListForReading.Count > 0)
+            {
+                return;
+            }
+
+            XenotypeDef xenotype = PickRandomXenotypeWithGenes();
+            if (xenotype != null)
+            {
+                pawn.genes.SetXenotype(xenotype);
+            }
         }
 
         private static void ApplySkills(Pawn pawn)
@@ -147,6 +202,49 @@ namespace TravelingColonies
             if (intellectual != null && !intellectual.TotallyDisabled)
             {
                 intellectual.Level = Rand.RangeInclusive(0, 20);
+            }
+        }
+
+        private static void ApplyRandomTraits(Pawn pawn)
+        {
+            if (pawn?.story?.traits == null)
+            {
+                return;
+            }
+
+            // Wipe generated traits, then roll a fresh random set.
+            List<Trait> existing = pawn.story.traits.allTraits.ToList();
+            foreach (Trait trait in existing)
+            {
+                pawn.story.traits.RemoveTrait(trait, unsuppressConflicts: true);
+            }
+
+            List<TraitDef> pool = DefDatabase<TraitDef>.AllDefsListForReading
+                .Where(td => td != null
+                    && td.degreeDatas != null
+                    && td.degreeDatas.Count > 0
+                    && td.GetGenderSpecificCommonality(pawn.gender) > 0f)
+                .ToList();
+
+            if (pool.Count == 0)
+            {
+                return;
+            }
+
+            int targetCount = Rand.RangeInclusive(MinTraits, MaxTraits);
+            int safety = 0;
+            while (pawn.story.traits.allTraits.Count < targetCount && safety < 80)
+            {
+                safety++;
+                TraitDef traitDef = pool.RandomElement();
+                if (pawn.story.traits.HasTrait(traitDef))
+                {
+                    continue;
+                }
+
+                TraitDegreeData degreeData = traitDef.degreeDatas.RandomElement();
+                Trait trait = new Trait(traitDef, degreeData.degree);
+                pawn.story.traits.GainTrait(trait, suppressConflicts: true);
             }
         }
 

@@ -4,12 +4,14 @@ using Verse;
 namespace TravelingColonies
 {
     /// <summary>
-    /// Fires the traveling colony join incident every 2 in-game days.
+    /// Fires the traveling colony join incident every 2–6 in-game days.
     /// Auto-discovered by RimWorld via the Game constructor.
     /// </summary>
     public class GameComponent_TravelingColonyScheduler : GameComponent
     {
-        public const int IntervalTicks = 120000; // 2 days (60_000 ticks per day)
+        public const int MinIntervalDays = 2;
+        public const int MaxIntervalDays = 6;
+        public const int TicksPerDay = 60000;
 
         private int nextEventTick;
 
@@ -49,7 +51,8 @@ namespace TravelingColonies
 
         private void ScheduleNext()
         {
-            nextEventTick = Find.TickManager.TicksGame + IntervalTicks;
+            int days = Rand.RangeInclusive(MinIntervalDays, MaxIntervalDays);
+            nextEventTick = Find.TickManager.TicksGame + (days * TicksPerDay);
         }
 
         private static void TryFireIncident()

@@ -4,16 +4,23 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 
 **Difficulty:** this is an intentional ease-up. Free skilled colonists arrive on a timer, so population, doctoring, and research bottlenecks are much softer than vanilla.
 
+## Version
+
+- **v1.1.0** — random 2–6 day interval, Biotech genes on every arrival, fully random traits
+- **v1.0.0** — baseline accept/reject joiners with max Medicine
+
 ## Features
 
-- Every **2 in-game days**, a traveling colony arrives at your settlement
+- Arrivals every **2–6 in-game days** (random)
 - Group size is random: **1–5** people
-- You get an **Accept / Reject** choice letter while they are on the map
+- You get an **Accept / Reject** choice letter while they are on the map (expires in 1 day)
 - Accept: they join as permanent colonists
 - Reject: they leave the area
 - Each arrival has:
   - **Doctor (Medicine) skill: 20** (max)
   - **Intellectual skill: random 0–20**
+  - **Biotech genes** (random xenotype)
+  - **Fully random traits**
 - Pawn kinds require Caring + Intellectual work so they can doctor and research
 
 ## Why it makes the game easier
@@ -23,6 +30,11 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 - Extra Intellectual skill helps research move faster
 - Softens early/mid-game shortages of manpower and medical skill
 - You still choose who to keep
+
+## Requirements
+
+- RimWorld 1.6
+- **Biotech** DLC (for genes/xenotypes)
 
 ## Install
 
