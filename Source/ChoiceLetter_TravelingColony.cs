@@ -20,13 +20,15 @@ namespace TravelingColonies
         {
             get
             {
-                if (ArchivedOnly || resolved)
+                // NOTE: Do not check ArchivedOnly here. In RimWorld, ArchivedOnly means
+                // "not currently on the letter stack", so using it here prevents ReceiveLetter
+                // from ever adding the letter.
+                if (resolved)
                 {
                     return false;
                 }
 
-                // Do NOT use TimeoutPassed here: with disappearAtTick==0 it counts as
-                // already expired and the letter never appears on the stack.
+                // Avoid LetterWithTimeout.TimeoutPassed: disappearAtTick==0 counts as expired.
                 if (disappearAtTick > 0 && Find.TickManager.TicksGame >= disappearAtTick)
                 {
                     return false;

@@ -115,14 +115,13 @@ namespace TravelingColonies
                 letter.pawns = arrivals;
                 letter.gifts = carriedGifts ?? new List<Thing>();
                 letter.StartTimeout(ChoiceLetter_TravelingColony.TimeoutTicks);
-                // Belt-and-suspenders in case StartTimeout was skipped somehow.
                 if (letter.disappearAtTick <= 0)
                 {
                     letter.disappearAtTick = Find.TickManager.TicksGame + ChoiceLetter_TravelingColony.TimeoutTicks;
                 }
 
                 Find.LetterStack.ReceiveLetter(letter);
-                return Find.LetterStack.LettersListForReading.Contains(letter);
+                return true;
             }
             catch (System.Exception e)
             {
