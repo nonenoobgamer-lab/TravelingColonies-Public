@@ -6,6 +6,7 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 
 ## Version
 
+- **v1.2.0** — travelers bear gifts delivered on accept
 - **v1.1.0** — random 2–6 day interval, Biotech genes on every arrival, fully random traits
 - **v1.0.0** — baseline accept/reject joiners with max Medicine
 
@@ -14,13 +15,14 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 - Arrivals every **2–6 in-game days** (random)
 - Group size is random: **1–5** people
 - You get an **Accept / Reject** choice letter while they are on the map (expires in 1 day)
-- Accept: they join as permanent colonists
-- Reject: they leave the area
+- Accept: they join as permanent colonists and **hand over carried gifts**
+- Reject: they leave with their gifts
 - Each arrival has:
   - **Doctor (Medicine) skill: 20** (max)
   - **Intellectual skill: random 0–20**
   - **Biotech genes** (random xenotype)
   - **Fully random traits**
+  - **1–3 gift stacks** (medicine, food, silver, materials, and more)
 - Pawn kinds require Caring + Intellectual work so they can doctor and research
 
 ## Why it makes the game easier
@@ -28,6 +30,7 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 - Steady access to free skilled people without raids, quests, or trading for recruits
 - Maxed doctors improve surgery success, tending quality, and survival from wounds/disease
 - Extra Intellectual skill helps research move faster
+- Gift supplies soften resource shortages
 - Softens early/mid-game shortages of manpower and medical skill
 - You still choose who to keep
 

@@ -40,6 +40,7 @@ namespace TravelingColonies
             }
 
             List<Pawn> arrivals = new List<Pawn>(count);
+            List<Thing> carriedGifts = new List<Thing>();
             for (int i = 0; i < count; i++)
             {
                 Pawn pawn = GenerateTravelingColonist(pawnKind, pendingFaction);
@@ -59,6 +60,7 @@ namespace TravelingColonies
 
                 GenSpawn.Spawn(pawn, cell, map);
                 arrivals.Add(pawn);
+                carriedGifts.AddRange(TravelingColonyGifts.GiveCarriedGifts(pawn));
             }
 
             if (arrivals.Count == 0)
@@ -84,6 +86,7 @@ namespace TravelingColonies
                 letterDef,
                 new LookTargets(arrivals));
             letter.pawns = arrivals;
+            letter.gifts = carriedGifts;
             letter.StartTimeout(ChoiceLetter_TravelingColony.TimeoutTicks);
             Find.LetterStack.ReceiveLetter(letter);
 

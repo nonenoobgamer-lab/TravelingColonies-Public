@@ -13,6 +13,7 @@ namespace TravelingColonies
         public const int TimeoutTicks = 60000; // 1 in-game day
 
         public List<Pawn> pawns = new List<Pawn>();
+        public List<Thing> gifts = new List<Thing>();
         private bool resolved;
 
         public override bool CanShowInLetterStack
@@ -67,10 +68,21 @@ namespace TravelingColonies
         {
             base.ExposeData();
             Scribe_Collections.Look(ref pawns, "pawns", LookMode.Reference);
+            Scribe_Collections.Look(ref gifts, "gifts", LookMode.Reference);
             Scribe_Values.Look(ref resolved, "resolved", false);
-            if (Scribe.mode == LoadSaveMode.PostLoadInit && pawns == null)
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                pawns = new List<Pawn>();
+                if (pawns == null)
+                {
+                    pawns = new List<Pawn>();
+                }
+
+                if (gifts == null)
+                {
+                    gifts = new List<Thing>();
+                }
+
+                gifts.RemoveAll(t => t == null || t.Destroyed);
             }
         }
 
@@ -94,7 +106,8 @@ namespace TravelingColonies
         private void Accept()
         {
             resolved = true;
-            foreach (Pawn pawn in LivingPawns())
+            List<Pawn> living = LivingPawns();
+            foreach (Pawn pawn in living)
             {
                 Lord lord = pawn.GetLord();
                 lord?.Notify_PawnLost(pawn, PawnLostCondition.ForcedToJoinOtherLord);
@@ -107,6 +120,7 @@ namespace TravelingColonies
                 pawn.jobs?.EndCurrentJob(JobCondition.InterruptForced, startNewJob: false);
             }
 
+            TravelingColonyGifts.DeliverGiftsToColony(living, gifts);
             Find.LetterStack.RemoveLetter(this);
         }
 

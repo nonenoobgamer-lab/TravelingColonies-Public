@@ -2,9 +2,10 @@
 <LanguageData>
 
   <TravelingColonyJoinsLabel>Traveling colony arrives</TravelingColonyJoinsLabel>
-  <TravelingColonyJoinsText>A traveling colony of {0} {1} has arrived nearby looking for a permanent place to live.\n\nEach of them is a skilled doctor, with varying intellectual talent, Biotech genes, and a fully random set of traits.\n\nYou can accept them into your colony, or reject them and send them away.\n\nThis offer expires in 1 day.</TravelingColonyJoinsText>
+  <TravelingColonyJoinsText>A traveling colony of {0} {1} has arrived nearby looking for a permanent place to live.\n\nEach of them is a skilled doctor, with varying intellectual talent, Biotech genes, and a fully random set of traits. They are also bearing gifts for your colony.\n\nYou can accept them into your colony (and receive their gifts), or reject them and send them away.\n\nThis offer expires in 1 day.</TravelingColonyJoinsText>
   <TravelingColonyJoinsPerson>person</TravelingColonyJoinsPerson>
   <TravelingColonyJoinsPeople>people</TravelingColonyJoinsPeople>
   <TravelingColonyNoPawnsLeft>None of the travelers are still available.</TravelingColonyNoPawnsLeft>
+  <TravelingColonyGiftsReceived>The travelers offered gifts: {0}.</TravelingColonyGiftsReceived>
 
 </LanguageData>
