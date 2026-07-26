@@ -28,6 +28,8 @@
     </requiredWorkTags>
     <isFighter>false</isFighter>
     <combatPower>40</combatPower>
+    <initialWillRange>0~1</initialWillRange>
+    <initialResistanceRange>10~17</initialResistanceRange>
   </PawnKindDef>
 
 </Defs>
