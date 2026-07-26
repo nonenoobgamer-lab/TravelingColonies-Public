@@ -6,6 +6,7 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 
 ## Version
 
+- **v1.3.0** — letter/prisoner/gene fixes; arrivals anywhere in the 2–6 day range
 - **v1.2.0** — travelers bear gifts delivered on accept
 - **v1.1.0** — random 2–6 day interval, Biotech genes on every arrival, fully random traits
 - **v1.0.0** — baseline accept/reject joiners with max Medicine
