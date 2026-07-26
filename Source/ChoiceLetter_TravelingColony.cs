@@ -20,12 +20,19 @@ namespace TravelingColonies
         {
             get
             {
-                if (ArchivedOnly)
+                if (ArchivedOnly || resolved)
                 {
                     return false;
                 }
 
-                return !TimeoutPassed;
+                // Do NOT use TimeoutPassed here: with disappearAtTick==0 it counts as
+                // already expired and the letter never appears on the stack.
+                if (disappearAtTick > 0 && Find.TickManager.TicksGame >= disappearAtTick)
+                {
+                    return false;
+                }
+
+                return true;
             }
         }
 

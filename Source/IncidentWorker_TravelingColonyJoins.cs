@@ -71,35 +71,87 @@ namespace TravelingColonies
             LordMaker.MakeNewLord(pendingFaction, defendJob, map, arrivals);
             GameComponent_TravelingColonyScheduler.Active?.RegisterArrivals(arrivals);
 
-            string peopleWord = arrivals.Count == 1
-                ? "TravelingColonyJoinsPerson".Translate()
-                : "TravelingColonyJoinsPeople".Translate();
-
-            LetterDef letterDef = DefDatabase<LetterDef>.GetNamed("TravelingColonyOffer");
-            ChoiceLetter_TravelingColony letter = (ChoiceLetter_TravelingColony)LetterMaker.MakeLetter(
-                "TravelingColonyJoinsLabel".Translate(),
-                "TravelingColonyJoinsText".Translate(arrivals.Count, peopleWord),
-                letterDef,
-                new LookTargets(arrivals));
-            letter.pawns = arrivals;
-            letter.gifts = carriedGifts;
-            letter.StartTimeout(ChoiceLetter_TravelingColony.TimeoutTicks);
-            Find.LetterStack.ReceiveLetter(letter);
+            if (!TrySendOfferLetter(arrivals, carriedGifts, pendingFaction))
+            {
+                Log.Error("[TravelingColonies] Travelers arrived but the offer letter failed to send.");
+            }
 
             return true;
+        }
+
+        private static bool TrySendOfferLetter(List<Pawn> arrivals, List<Thing> carriedGifts, Faction relatedFaction)
+        {
+            try
+            {
+                string peopleWord = arrivals.Count == 1
+                    ? "TravelingColonyJoinsPerson".Translate()
+                    : "TravelingColonyJoinsPeople".Translate();
+
+                TaggedString label = "TravelingColonyJoinsLabel".Translate();
+                TaggedString text = "TravelingColonyJoinsText".Translate(arrivals.Count, peopleWord);
+                LookTargets targets = new LookTargets(arrivals);
+
+                LetterDef letterDef = DefDatabase<LetterDef>.GetNamedSilentFail("TravelingColonyOffer");
+                ChoiceLetter_TravelingColony letter = null;
+
+                if (letterDef != null)
+                {
+                    Letter made = LetterMaker.MakeLetter(label, text, letterDef, targets, relatedFaction);
+                    letter = made as ChoiceLetter_TravelingColony;
+                }
+
+                if (letter == null)
+                {
+                    // Fallback if the custom LetterDef/class failed to resolve.
+                    letter = new ChoiceLetter_TravelingColony();
+                    letter.def = letterDef ?? LetterDefOf.PositiveEvent;
+                    letter.Label = label;
+                    letter.Text = text;
+                    letter.lookTargets = targets;
+                    letter.relatedFaction = relatedFaction;
+                    letter.ID = Find.UniqueIDsManager.GetNextLetterID();
+                }
+
+                letter.pawns = arrivals;
+                letter.gifts = carriedGifts ?? new List<Thing>();
+                letter.StartTimeout(ChoiceLetter_TravelingColony.TimeoutTicks);
+                // Belt-and-suspenders in case StartTimeout was skipped somehow.
+                if (letter.disappearAtTick <= 0)
+                {
+                    letter.disappearAtTick = Find.TickManager.TicksGame + ChoiceLetter_TravelingColony.TimeoutTicks;
+                }
+
+                Find.LetterStack.ReceiveLetter(letter);
+                return Find.LetterStack.LettersListForReading.Contains(letter);
+            }
+            catch (System.Exception e)
+            {
+                Log.Error("[TravelingColonies] Exception while sending offer letter:\n" + e);
+                return false;
+            }
         }
 
         private static Faction GetPendingFaction()
         {
             List<Faction> candidates = new List<Faction>();
-            foreach (Faction faction in Find.FactionManager.AllFactionsVisible)
+            foreach (Faction faction in Find.FactionManager.AllFactionsListForReading)
             {
-                if (!faction.IsPlayer
-                    && !faction.defeated
-                    && !faction.HostileTo(Faction.OfPlayer)
-                    && faction.def.humanlikeFaction
-                    && faction != Faction.OfAncients
-                    && faction != Faction.OfAncientsHostile)
+                if (faction == null || faction.IsPlayer || faction.defeated || faction.temporary)
+                {
+                    continue;
+                }
+
+                if (!faction.def.humanlikeFaction)
+                {
+                    continue;
+                }
+
+                if (faction == Faction.OfAncients || faction == Faction.OfAncientsHostile)
+                {
+                    continue;
+                }
+
+                if (!faction.HostileTo(Faction.OfPlayer))
                 {
                     candidates.Add(faction);
                 }
@@ -110,10 +162,22 @@ namespace TravelingColonies
                 return candidates.RandomElement();
             }
 
+            // Fallbacks so the event can still fire on hostile-only worlds.
             Faction ancients = Find.FactionManager.OfAncients;
-            if (ancients != null && !ancients.HostileTo(Faction.OfPlayer))
+            if (ancients != null)
             {
                 return ancients;
+            }
+
+            foreach (Faction faction in Find.FactionManager.AllFactionsListForReading)
+            {
+                if (faction != null
+                    && !faction.IsPlayer
+                    && !faction.defeated
+                    && faction.def.humanlikeFaction)
+                {
+                    return faction;
+                }
             }
 
             return null;

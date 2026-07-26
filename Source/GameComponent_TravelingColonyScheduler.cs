@@ -145,9 +145,20 @@ namespace TravelingColonies
                 return;
             }
 
-            IncidentParms parms = StorytellerUtility.DefaultParmsNow(incident.category, map);
-            parms.forced = true;
-            incident.Worker.TryExecute(parms);
+            try
+            {
+                IncidentParms parms = StorytellerUtility.DefaultParmsNow(incident.category, map);
+                parms.forced = true;
+                bool ok = incident.Worker.TryExecute(parms);
+                if (!ok)
+                {
+                    Log.Warning("[TravelingColonies] Arrival event failed to execute (will try again next interval).");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Log.Error("[TravelingColonies] Arrival event threw an exception:\n" + e);
+            }
         }
     }
 }
