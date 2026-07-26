@@ -158,8 +158,10 @@ namespace TravelingColonies
 
         private List<Pawn> JoinablePawns()
         {
+            // Free visitors only. Prisoners/slaves stay under vanilla custody (don't Accept-recruit them).
             return LivingPawns()
-                .Where(p => !TravelingColonyPawnUtility.IsFreeColonist(p))
+                .Where(p => !TravelingColonyPawnUtility.IsFreeColonist(p)
+                    && !TravelingColonyPawnUtility.IsHeldByColony(p))
                 .ToList();
         }
 

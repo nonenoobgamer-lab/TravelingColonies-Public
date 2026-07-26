@@ -64,7 +64,7 @@ namespace TravelingColonies
                     thing.stackCount = thing.def.stackLimit;
                 }
 
-                if (pawn.inventory.innerContainer.TryAdd(thing, canMergeWithExistingStacks: true))
+                if (pawn.inventory.innerContainer.TryAdd(thing, canMergeWithExistingStacks: false))
                 {
                     gifts.Add(thing);
                 }

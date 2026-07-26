@@ -73,10 +73,38 @@ namespace TravelingColonies
 
             if (!TrySendOfferLetter(arrivals, carriedGifts, pendingFaction))
             {
-                Log.Error("[TravelingColonies] Travelers arrived but the offer letter failed to send.");
+                Log.Error("[TravelingColonies] Travelers arrived but the offer letter failed to send. Sending them away.");
+                foreach (Pawn pawn in arrivals)
+                {
+                    GameComponent_TravelingColonyScheduler.Active?.UnregisterArrival(pawn);
+                    ForceDespawnVisitor(pawn);
+                }
+
+                return false;
             }
 
             return true;
+        }
+
+        private static void ForceDespawnVisitor(Pawn pawn)
+        {
+            if (pawn == null || pawn.Destroyed)
+            {
+                return;
+            }
+
+            Lord lord = pawn.GetLord();
+            lord?.Notify_PawnLost(pawn, PawnLostCondition.ExitedMap);
+
+            if (pawn.Spawned)
+            {
+                pawn.DeSpawn(DestroyMode.Vanish);
+            }
+
+            if (!pawn.Destroyed && !pawn.Discarded)
+            {
+                Find.WorldPawns.PassToWorld(pawn, RimWorld.Planet.PawnDiscardDecideMode.Discard);
+            }
         }
 
         private static bool TrySendOfferLetter(List<Pawn> arrivals, List<Thing> carriedGifts, Faction relatedFaction)
@@ -161,22 +189,11 @@ namespace TravelingColonies
                 return candidates.RandomElement();
             }
 
-            // Fallbacks so the event can still fire on hostile-only worlds.
+            // Non-hostile Ancients only — never spawn hostile factions as "visitors".
             Faction ancients = Find.FactionManager.OfAncients;
-            if (ancients != null)
+            if (ancients != null && !ancients.HostileTo(Faction.OfPlayer))
             {
                 return ancients;
-            }
-
-            foreach (Faction faction in Find.FactionManager.AllFactionsListForReading)
-            {
-                if (faction != null
-                    && !faction.IsPlayer
-                    && !faction.defeated
-                    && faction.def.humanlikeFaction)
-                {
-                    return faction;
-                }
             }
 
             return null;
@@ -274,10 +291,15 @@ namespace TravelingColonies
                 return;
             }
 
-            // Wipe generated traits, then roll a fresh random set.
+            // Only wipe non-gene traits. Removing gene-sourced traits also deletes Biotech genes.
             List<Trait> existing = pawn.story.traits.allTraits.ToList();
             foreach (Trait trait in existing)
             {
+                if (trait.sourceGene != null)
+                {
+                    continue;
+                }
+
                 pawn.story.traits.RemoveTrait(trait, unsuppressConflicts: true);
             }
 
@@ -293,7 +315,8 @@ namespace TravelingColonies
                 return;
             }
 
-            int targetCount = Rand.RangeInclusive(MinTraits, MaxTraits);
+            int geneTraitCount = pawn.story.traits.allTraits.Count(t => t.sourceGene != null);
+            int targetCount = geneTraitCount + Rand.RangeInclusive(MinTraits, MaxTraits);
             int safety = 0;
             while (pawn.story.traits.allTraits.Count < targetCount && safety < 80)
             {

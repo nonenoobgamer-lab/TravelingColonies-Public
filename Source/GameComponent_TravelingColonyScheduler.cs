@@ -149,6 +149,11 @@ namespace TravelingColonies
             {
                 IncidentParms parms = StorytellerUtility.DefaultParmsNow(incident.category, map);
                 parms.forced = true;
+                if (!incident.Worker.CanFireNow(parms))
+                {
+                    return;
+                }
+
                 bool ok = incident.Worker.TryExecute(parms);
                 if (!ok)
                 {
