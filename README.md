@@ -8,7 +8,9 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 
 - Every **2 in-game days**, a traveling colony arrives at your settlement
 - Group size is random: **1–5** people
-- They **join as colonists** permanently
+- You get an **Accept / Reject** choice letter while they are on the map
+- Accept: they join as permanent colonists
+- Reject: they leave the area
 - Each arrival has:
   - **Doctor (Medicine) skill: 20** (max)
   - **Intellectual skill: random 0–20**
@@ -16,10 +18,11 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 
 ## Why it makes the game easier
 
-- Steady free population without raids, quests, or trading for people
+- Steady access to free skilled people without raids, quests, or trading for recruits
 - Maxed doctors improve surgery success, tending quality, and survival from wounds/disease
 - Extra Intellectual skill helps research move faster
 - Softens early/mid-game shortages of manpower and medical skill
+- You still choose who to keep
 
 ## Install
 

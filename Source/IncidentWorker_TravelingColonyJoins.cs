@@ -25,10 +25,11 @@ namespace TravelingColonies
                 return false;
             }
 
-            List<Pawn> joined = new List<Pawn>(count);
+            Faction pendingFaction = GetPendingFaction();
+            List<Pawn> arrivals = new List<Pawn>(count);
             for (int i = 0; i < count; i++)
             {
-                Pawn pawn = GenerateTravelingColonist(pawnKind);
+                Pawn pawn = GenerateTravelingColonist(pawnKind, pendingFaction);
                 if (pawn == null)
                 {
                     continue;
@@ -43,32 +44,57 @@ namespace TravelingColonies
                 }
 
                 GenSpawn.Spawn(pawn, cell, map);
-                joined.Add(pawn);
+                arrivals.Add(pawn);
             }
 
-            if (joined.Count == 0)
+            if (arrivals.Count == 0)
             {
                 return false;
             }
 
-            string peopleWord = joined.Count == 1
+            string peopleWord = arrivals.Count == 1
                 ? "TravelingColonyJoinsPerson".Translate()
                 : "TravelingColonyJoinsPeople".Translate();
 
-            Find.LetterStack.ReceiveLetter(
+            LetterDef letterDef = DefDatabase<LetterDef>.GetNamed("TravelingColonyOffer");
+            ChoiceLetter_TravelingColony letter = (ChoiceLetter_TravelingColony)LetterMaker.MakeLetter(
                 "TravelingColonyJoinsLabel".Translate(),
-                "TravelingColonyJoinsText".Translate(joined.Count, peopleWord),
-                LetterDefOf.PositiveEvent,
-                new LookTargets(joined));
+                "TravelingColonyJoinsText".Translate(arrivals.Count, peopleWord),
+                letterDef,
+                new LookTargets(arrivals));
+            letter.pawns = arrivals;
+            Find.LetterStack.ReceiveLetter(letter);
 
             return true;
         }
 
-        private static Pawn GenerateTravelingColonist(PawnKindDef pawnKind)
+        private static Faction GetPendingFaction()
+        {
+            // Keep them non-colonists until the player accepts.
+            Faction ancients = Find.FactionManager.OfAncients;
+            if (ancients != null && !ancients.HostileTo(Faction.OfPlayer))
+            {
+                return ancients;
+            }
+
+            foreach (Faction faction in Find.FactionManager.AllFactionsVisible)
+            {
+                if (!faction.IsPlayer
+                    && !faction.HostileTo(Faction.OfPlayer)
+                    && faction.def.humanlikeFaction)
+                {
+                    return faction;
+                }
+            }
+
+            return null;
+        }
+
+        private static Pawn GenerateTravelingColonist(PawnKindDef pawnKind, Faction faction)
         {
             PawnGenerationRequest request = new PawnGenerationRequest(
                 pawnKind,
-                Faction.OfPlayer,
+                faction,
                 PawnGenerationContext.NonPlayer,
                 forceGenerateNewPawn: true,
                 canGeneratePawnRelations: true,

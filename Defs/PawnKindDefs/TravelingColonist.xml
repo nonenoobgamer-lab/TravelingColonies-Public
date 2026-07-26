@@ -4,7 +4,6 @@
   <PawnKindDef ParentName="BasePlayerPawnKind">
     <defName>TravelingColonist</defName>
     <label>traveling colonist</label>
-    <defaultFactionDef>PlayerColony</defaultFactionDef>
     <chemicalAddictionChance>0.05</chemicalAddictionChance>
     <apparelTags>
       <li>IndustrialBasic</li>

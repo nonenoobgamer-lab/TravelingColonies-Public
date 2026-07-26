@@ -12,9 +12,6 @@
     <baseChance>0</baseChance>
     <pawnKind>TravelingColonist</pawnKind>
     <populationEffect>IncreaseEasy</populationEffect>
-    <letterLabel>Traveling colony</letterLabel>
-    <letterText>A traveling group has arrived looking for a permanent place to live.</letterText>
-    <letterDef>PositiveEvent</letterDef>
   </IncidentDef>
 
 </Defs>

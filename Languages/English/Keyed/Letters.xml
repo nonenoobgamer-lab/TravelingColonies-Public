@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
 
-  <TravelingColonyJoinsLabel>Traveling colony joins</TravelingColonyJoinsLabel>
-  <TravelingColonyJoinsText>A traveling colony of {0} {1} arrived at your settlement looking for a permanent place to live.\n\nThey have nowhere else to go and have decided to join you. Each of them is a skilled doctor, with varying intellectual talent.</TravelingColonyJoinsText>
+  <TravelingColonyJoinsLabel>Traveling colony arrives</TravelingColonyJoinsLabel>
+  <TravelingColonyJoinsText>A traveling colony of {0} {1} has arrived nearby looking for a permanent place to live.\n\nEach of them is a skilled doctor, with varying intellectual talent.\n\nYou can accept them into your colony, or reject them and send them away.</TravelingColonyJoinsText>
   <TravelingColonyJoinsPerson>person</TravelingColonyJoinsPerson>
   <TravelingColonyJoinsPeople>people</TravelingColonyJoinsPeople>
+  <TravelingColonyNoPawnsLeft>None of the travelers are still available.</TravelingColonyNoPawnsLeft>
 
 </LanguageData>
