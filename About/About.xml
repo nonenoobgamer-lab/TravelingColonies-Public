@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Traveling Colonies</name>
+  <author>jeffr</author>
+  <packageId>jeffr.TravelingColonies</packageId>
+  <description>Every 2 in-game days, a traveling colony of 1–5 people arrives looking for a permanent home and joins your settlement.
+
+How it works:
+• Group size is random (1–5 colonists)
+• They join permanently — no recruitment quest or refusal step
+• Every arrival has max Doctor (Medicine) skill (20)
+• Intellectual skill is random (0–20)
+• They are capable of Caring and Intellectual work (doctoring and research)
+
+How this makes the game easier:
+• Steady free population growth — new hands every 2 days without raids, quests, or trading for people
+• Instant elite doctors — max Medicine means safer surgery, better tending, and fewer deaths from wounds and disease
+• Extra research help — random Intellectual levels give you more brainpower for the research bench
+• Softens early- and mid-game bottlenecks where you are short on skilled medical care or manpower
+• Lowers the cost of mistakes: injuries and infections are much less likely to wipe a colony when maxed doctors keep showing up
+
+This is an intentional difficulty reducer / quality-of-life helper for colony growth and medical safety.</description>
+  <supportedVersions>
+    <li>1.6</li>
+  </supportedVersions>
+</ModMetaData>

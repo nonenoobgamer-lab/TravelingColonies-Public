@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+
+  <IncidentDef>
+    <defName>TravelingColonyJoins</defName>
+    <label>traveling colony joins</label>
+    <category>Misc</category>
+    <targetTags>
+      <li>Map_PlayerHome</li>
+    </targetTags>
+    <workerClass>TravelingColonies.IncidentWorker_TravelingColonyJoins</workerClass>
+    <baseChance>0</baseChance>
+    <pawnKind>TravelingColonist</pawnKind>
+    <populationEffect>IncreaseEasy</populationEffect>
+    <letterLabel>Traveling colony</letterLabel>
+    <letterText>A traveling group has arrived looking for a permanent place to live.</letterText>
+    <letterDef>PositiveEvent</letterDef>
+  </IncidentDef>
+
+</Defs>

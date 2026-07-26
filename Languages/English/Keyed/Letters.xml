@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <TravelingColonyJoinsLabel>Traveling colony joins</TravelingColonyJoinsLabel>
+  <TravelingColonyJoinsText>A traveling colony of {0} {1} arrived at your settlement looking for a permanent place to live.\n\nThey have nowhere else to go and have decided to join you. Each of them is a skilled doctor, with varying intellectual talent.</TravelingColonyJoinsText>
+  <TravelingColonyJoinsPerson>person</TravelingColonyJoinsPerson>
+  <TravelingColonyJoinsPeople>people</TravelingColonyJoinsPeople>
+
+</LanguageData>
