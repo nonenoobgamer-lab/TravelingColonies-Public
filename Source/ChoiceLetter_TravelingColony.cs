@@ -4,6 +4,7 @@ using RimWorld;
 using RimWorld.Planet;
 using Verse;
 using Verse.AI;
+using Verse.AI.Group;
 
 namespace TravelingColonies
 {
@@ -11,14 +12,8 @@ namespace TravelingColonies
     {
         public List<Pawn> pawns = new List<Pawn>();
 
-        public override bool CanShowInLetterStack
-        {
-            get
-            {
-                CleanupDeadPawns();
-                return pawns.Count > 0 || ArchivedOnly;
-            }
-        }
+        // Keep the letter until Accept/Reject. Do not auto-clear if pawns briefly despawn.
+        public override bool CanShowInLetterStack => !ArchivedOnly;
 
         public override IEnumerable<DiaOption> Choices
         {
@@ -30,15 +25,16 @@ namespace TravelingColonies
                     yield break;
                 }
 
-                CleanupDeadPawns();
+                List<Pawn> living = LivingPawns();
 
                 DiaOption accept = new DiaOption("AcceptButton".Translate());
                 accept.action = Accept;
                 accept.resolveTree = true;
-                if (pawns.Count == 0)
+                if (living.Count == 0)
                 {
                     accept.Disable("TravelingColonyNoPawnsLeft".Translate());
                 }
+
                 yield return accept;
 
                 DiaOption reject = new DiaOption("RejectLetter".Translate());
@@ -54,21 +50,22 @@ namespace TravelingColonies
         {
             base.ExposeData();
             Scribe_Collections.Look(ref pawns, "pawns", LookMode.Reference);
-            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && pawns == null)
             {
-                if (pawns == null)
-                {
-                    pawns = new List<Pawn>();
-                }
-                CleanupDeadPawns();
+                pawns = new List<Pawn>();
             }
+
+            // Never time out this decision letter.
+            disappearAtTick = -1;
         }
 
         private void Accept()
         {
-            CleanupDeadPawns();
-            foreach (Pawn pawn in pawns)
+            foreach (Pawn pawn in LivingPawns())
             {
+                Lord lord = pawn.GetLord();
+                lord?.Notify_PawnLost(pawn, PawnLostCondition.ForcedToJoinOtherLord);
+
                 if (pawn.Faction != Faction.OfPlayer)
                 {
                     pawn.SetFaction(Faction.OfPlayer);
@@ -82,13 +79,22 @@ namespace TravelingColonies
 
         private void Reject()
         {
-            CleanupDeadPawns();
-            foreach (Pawn pawn in pawns.ToList())
+            foreach (Pawn pawn in LivingPawns())
             {
                 MakeLeave(pawn);
             }
 
             Find.LetterStack.RemoveLetter(this);
+        }
+
+        private List<Pawn> LivingPawns()
+        {
+            if (pawns == null)
+            {
+                return new List<Pawn>();
+            }
+
+            return pawns.Where(p => p != null && !p.Destroyed && !p.Dead).ToList();
         }
 
         private static void MakeLeave(Pawn pawn)
@@ -98,16 +104,24 @@ namespace TravelingColonies
                 return;
             }
 
+            Lord lord = pawn.GetLord();
+            lord?.Notify_PawnLost(pawn, PawnLostCondition.ForcedByPlayerAction);
+
             if (!pawn.Spawned)
             {
                 if (!pawn.Discarded)
                 {
                     Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Discard);
                 }
+
                 return;
             }
 
-            pawn.SetFaction(null);
+            if (pawn.Faction != null && pawn.Faction.IsPlayer)
+            {
+                pawn.SetFaction(null);
+            }
+
             pawn.jobs?.StopAll();
 
             if (RCellFinder.TryFindBestExitSpot(pawn, out IntVec3 exitCell))
@@ -123,11 +137,6 @@ namespace TravelingColonies
                 pawn.DeSpawn(DestroyMode.Vanish);
                 Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Discard);
             }
-        }
-
-        private void CleanupDeadPawns()
-        {
-            pawns?.RemoveAll(p => p == null || p.Destroyed || p.Dead);
         }
     }
 }

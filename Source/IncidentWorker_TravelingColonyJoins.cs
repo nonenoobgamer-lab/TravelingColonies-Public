@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RimWorld;
 using Verse;
+using Verse.AI.Group;
 
 namespace TravelingColonies
 {
@@ -8,6 +9,9 @@ namespace TravelingColonies
     {
         private const int MinPawns = 1;
         private const int MaxPawns = 5;
+
+        // Stay around long enough for the player to decide (10 days).
+        private const int VisitDurationTicks = 600000;
 
         protected override bool CanFireNowSub(IncidentParms parms)
         {
@@ -26,6 +30,12 @@ namespace TravelingColonies
             }
 
             Faction pendingFaction = GetPendingFaction();
+            if (pendingFaction == null)
+            {
+                Log.Warning("[TravelingColonies] No suitable non-player faction found for travelers.");
+                return false;
+            }
+
             List<Pawn> arrivals = new List<Pawn>(count);
             for (int i = 0; i < count; i++)
             {
@@ -52,6 +62,13 @@ namespace TravelingColonies
                 return false;
             }
 
+            // Keep them on the map as visitors until the player chooses.
+            LordJob_VisitColony visitJob = new LordJob_VisitColony(
+                pendingFaction,
+                entryCell,
+                VisitDurationTicks);
+            LordMaker.MakeNewLord(pendingFaction, visitJob, map, arrivals);
+
             string peopleWord = arrivals.Count == 1
                 ? "TravelingColonyJoinsPerson".Translate()
                 : "TravelingColonyJoinsPeople".Translate();
@@ -63,6 +80,7 @@ namespace TravelingColonies
                 letterDef,
                 new LookTargets(arrivals));
             letter.pawns = arrivals;
+            letter.disappearAtTick = -1;
             Find.LetterStack.ReceiveLetter(letter);
 
             return true;
@@ -70,21 +88,29 @@ namespace TravelingColonies
 
         private static Faction GetPendingFaction()
         {
-            // Keep them non-colonists until the player accepts.
+            List<Faction> candidates = new List<Faction>();
+            foreach (Faction faction in Find.FactionManager.AllFactionsVisible)
+            {
+                if (!faction.IsPlayer
+                    && !faction.defeated
+                    && !faction.HostileTo(Faction.OfPlayer)
+                    && faction.def.humanlikeFaction
+                    && faction != Faction.OfAncients
+                    && faction != Faction.OfAncientsHostile)
+                {
+                    candidates.Add(faction);
+                }
+            }
+
+            if (candidates.Count > 0)
+            {
+                return candidates.RandomElement();
+            }
+
             Faction ancients = Find.FactionManager.OfAncients;
             if (ancients != null && !ancients.HostileTo(Faction.OfPlayer))
             {
                 return ancients;
-            }
-
-            foreach (Faction faction in Find.FactionManager.AllFactionsVisible)
-            {
-                if (!faction.IsPlayer
-                    && !faction.HostileTo(Faction.OfPlayer)
-                    && faction.def.humanlikeFaction)
-                {
-                    return faction;
-                }
             }
 
             return null;
