@@ -10,10 +10,24 @@ namespace TravelingColonies
 {
     public class ChoiceLetter_TravelingColony : ChoiceLetter
     {
-        public List<Pawn> pawns = new List<Pawn>();
+        public const int TimeoutTicks = 60000; // 1 in-game day
 
-        // Keep the letter until Accept/Reject. Do not auto-clear if pawns briefly despawn.
-        public override bool CanShowInLetterStack => !ArchivedOnly;
+        public List<Pawn> pawns = new List<Pawn>();
+        private bool resolved;
+
+        public override bool CanShowInLetterStack
+        {
+            get
+            {
+                if (ArchivedOnly)
+                {
+                    return false;
+                }
+
+                // Respect the 1-day LetterWithTimeout expiry.
+                return !TimeoutPassed;
+            }
+        }
 
         public override IEnumerable<DiaOption> Choices
         {
@@ -42,7 +56,10 @@ namespace TravelingColonies
                 reject.resolveTree = true;
                 yield return reject;
 
-                yield return Option_Postpone;
+                if (!LastTickBeforeTimeout)
+                {
+                    yield return Option_Postpone;
+                }
             }
         }
 
@@ -50,17 +67,33 @@ namespace TravelingColonies
         {
             base.ExposeData();
             Scribe_Collections.Look(ref pawns, "pawns", LookMode.Reference);
+            Scribe_Values.Look(ref resolved, "resolved", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit && pawns == null)
             {
                 pawns = new List<Pawn>();
             }
+        }
 
-            // Never time out this decision letter.
-            disappearAtTick = -1;
+        public override void Removed()
+        {
+            base.Removed();
+
+            // Timed out with no decision — send them away.
+            if (!resolved)
+            {
+                foreach (Pawn pawn in LivingPawns())
+                {
+                    if (pawn.Faction != Faction.OfPlayer)
+                    {
+                        MakeLeave(pawn);
+                    }
+                }
+            }
         }
 
         private void Accept()
         {
+            resolved = true;
             foreach (Pawn pawn in LivingPawns())
             {
                 Lord lord = pawn.GetLord();
@@ -79,6 +112,7 @@ namespace TravelingColonies
 
         private void Reject()
         {
+            resolved = true;
             foreach (Pawn pawn in LivingPawns())
             {
                 MakeLeave(pawn);

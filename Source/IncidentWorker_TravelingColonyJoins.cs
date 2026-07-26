@@ -10,8 +10,8 @@ namespace TravelingColonies
         private const int MinPawns = 1;
         private const int MaxPawns = 5;
 
-        // Stay around long enough for the player to decide (10 days).
-        private const int VisitDurationTicks = 600000;
+        // Match the choice-letter timeout (1 day).
+        private const int VisitDurationTicks = ChoiceLetter_TravelingColony.TimeoutTicks;
 
         protected override bool CanFireNowSub(IncidentParms parms)
         {
@@ -80,7 +80,7 @@ namespace TravelingColonies
                 letterDef,
                 new LookTargets(arrivals));
             letter.pawns = arrivals;
-            letter.disappearAtTick = -1;
+            letter.StartTimeout(ChoiceLetter_TravelingColony.TimeoutTicks);
             Find.LetterStack.ReceiveLetter(letter);
 
             return true;
