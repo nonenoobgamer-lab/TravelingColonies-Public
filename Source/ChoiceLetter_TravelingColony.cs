@@ -89,13 +89,13 @@ namespace TravelingColonies
         {
             base.Removed();
 
-            // Timed out — only free visitors leave. Prisoners stay under colony custody.
+            // Timed out — only free foreign visitors leave.
             if (!resolved)
             {
                 foreach (Pawn pawn in LivingPawns())
                 {
                     if (!TravelingColonyPawnUtility.IsHeldByColony(pawn)
-                        && !TravelingColonyPawnUtility.IsFreeColonist(pawn))
+                        && !TravelingColonyPawnUtility.IsPlayerPawn(pawn))
                     {
                         MakeLeave(pawn);
                     }
@@ -109,21 +109,7 @@ namespace TravelingColonies
             List<Pawn> joinable = JoinablePawns();
             foreach (Pawn pawn in joinable)
             {
-                Lord lord = pawn.GetLord();
-                lord?.Notify_PawnLost(pawn, PawnLostCondition.ForcedToJoinOtherLord);
-
-                // Recruit prisoners/slaves the normal way before making them colonists.
-                if (pawn.guest != null && (pawn.IsPrisoner || pawn.IsSlave))
-                {
-                    pawn.guest.SetGuestStatus(null);
-                }
-
-                if (pawn.Faction != Faction.OfPlayer)
-                {
-                    pawn.SetFaction(Faction.OfPlayer);
-                }
-
-                pawn.jobs?.EndCurrentJob(JobCondition.InterruptForced, startNewJob: false);
+                TravelingColonyPawnUtility.JoinAsColonist(pawn);
                 GameComponent_TravelingColonyScheduler.Active?.UnregisterArrival(pawn);
             }
 
@@ -136,8 +122,9 @@ namespace TravelingColonies
             resolved = true;
             foreach (Pawn pawn in LivingPawns())
             {
-                // Do not force prisoners/slaves out of cells — vanilla custody stays in control.
-                if (TravelingColonyPawnUtility.IsHeldByColony(pawn))
+                // Prisoners/slaves stay; only free visitors are sent away.
+                if (TravelingColonyPawnUtility.IsHeldByColony(pawn)
+                    || TravelingColonyPawnUtility.IsPlayerPawn(pawn))
                 {
                     TravelingColonyPawnUtility.ReleaseFromVisitorControl(pawn);
                     GameComponent_TravelingColonyScheduler.Active?.UnregisterArrival(pawn);
@@ -162,7 +149,6 @@ namespace TravelingColonies
 
         private List<Pawn> JoinablePawns()
         {
-            // Free visitors, or prisoners/slaves you can still recruit via Accept.
             return LivingPawns()
                 .Where(p => !TravelingColonyPawnUtility.IsFreeColonist(p))
                 .ToList();
@@ -175,7 +161,9 @@ namespace TravelingColonies
                 return;
             }
 
-            if (TravelingColonyPawnUtility.IsHeldByColony(pawn))
+            // Never force colony pawns (colonists, prisoners, slaves) to leave.
+            if (TravelingColonyPawnUtility.IsHeldByColony(pawn)
+                || TravelingColonyPawnUtility.IsPlayerPawn(pawn))
             {
                 return;
             }
@@ -195,11 +183,7 @@ namespace TravelingColonies
                 return;
             }
 
-            if (pawn.Faction != null && pawn.Faction.IsPlayer)
-            {
-                pawn.SetFaction(null);
-            }
-
+            TravelingColonyPawnUtility.CancelExitMapJob(pawn);
             pawn.jobs?.StopAll();
 
             if (RCellFinder.TryFindBestExitSpot(pawn, out IntVec3 exitCell))

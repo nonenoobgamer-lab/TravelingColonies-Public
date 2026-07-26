@@ -6,7 +6,7 @@ namespace TravelingColonies
 {
     /// <summary>
     /// Fires the traveling colony join incident every 2–6 in-game days,
-    /// and keeps arrested travelers under normal prisoner logic.
+    /// and hands arrested travelers off to vanilla prisoner logic once.
     /// </summary>
     public class GameComponent_TravelingColonyScheduler : GameComponent
     {
@@ -105,17 +105,18 @@ namespace TravelingColonies
                     continue;
                 }
 
-                // Accepted as a free colonist — no longer our visitor.
-                if (TravelingColonyPawnUtility.IsFreeColonist(pawn))
+                // Accepted colonists (free or later imprisoned by you) are fully vanilla now.
+                if (TravelingColonyPawnUtility.IsPlayerPawn(pawn))
                 {
                     pendingArrivals.RemoveAt(i);
                     continue;
                 }
 
-                // Arrested / enslaved: drop visitor lord control so cell/prisoner AI works.
+                // Arrested/enslaved visitors: hand off once, then stop managing them.
                 if (TravelingColonyPawnUtility.IsHeldByColony(pawn))
                 {
                     TravelingColonyPawnUtility.ReleaseFromVisitorControl(pawn);
+                    pendingArrivals.RemoveAt(i);
                 }
             }
         }

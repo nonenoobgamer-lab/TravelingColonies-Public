@@ -7,38 +7,28 @@ namespace TravelingColonies
 {
     public static class TravelingColonyPawnUtility
     {
-        /// <summary>
-        /// True when the pawn is under colony custody and must not be forced to leave.
-        /// </summary>
         public static bool IsHeldByColony(Pawn pawn)
-        {
-            if (pawn == null || pawn.Destroyed || pawn.Dead)
-            {
-                return false;
-            }
-
-            if (pawn.IsPrisonerOfColony || pawn.IsSlaveOfColony)
-            {
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// True when the pawn already joined as a free colonist.
-        /// </summary>
-        public static bool IsFreeColonist(Pawn pawn)
         {
             return pawn != null
                 && !pawn.Destroyed
-                && pawn.Faction == Faction.OfPlayer
-                && !pawn.IsPrisoner
-                && !pawn.IsSlave;
+                && !pawn.Dead
+                && (pawn.IsPrisonerOfColony || pawn.IsSlaveOfColony);
+        }
+
+        public static bool IsPlayerPawn(Pawn pawn)
+        {
+            return pawn != null
+                && !pawn.Destroyed
+                && pawn.Faction == Faction.OfPlayer;
+        }
+
+        public static bool IsFreeColonist(Pawn pawn)
+        {
+            return IsPlayerPawn(pawn) && !pawn.IsPrisoner && !pawn.IsSlave;
         }
 
         /// <summary>
-        /// Detach from visitor lord and cancel exit-map jobs so vanilla prisoner AI can run.
+        /// One-shot handoff from visitor lord to vanilla AI. Does not spam-clear jobs.
         /// </summary>
         public static void ReleaseFromVisitorControl(Pawn pawn)
         {
@@ -53,7 +43,41 @@ namespace TravelingColonies
                 lord.Notify_PawnLost(pawn, PawnLostCondition.MadePrisoner);
             }
 
-            if (pawn.jobs == null)
+            CancelExitMapJob(pawn);
+        }
+
+        public static void JoinAsColonist(Pawn pawn)
+        {
+            if (pawn == null || pawn.Destroyed)
+            {
+                return;
+            }
+
+            Lord lord = pawn.GetLord();
+            if (lord != null)
+            {
+                lord.Notify_PawnLost(pawn, PawnLostCondition.ForcedToJoinOtherLord);
+            }
+
+            CancelExitMapJob(pawn);
+
+            if (pawn.guest != null && (pawn.IsPrisoner || pawn.IsSlave || pawn.HostFaction != null))
+            {
+                pawn.guest.SetGuestStatus(null);
+            }
+
+            if (pawn.Faction != Faction.OfPlayer)
+            {
+                pawn.SetFaction(Faction.OfPlayer);
+            }
+
+            // Make sure no leave-map job is still running after the faction change.
+            CancelExitMapJob(pawn);
+        }
+
+        public static void CancelExitMapJob(Pawn pawn)
+        {
+            if (pawn?.jobs == null)
             {
                 return;
             }
@@ -63,9 +87,6 @@ namespace TravelingColonies
             {
                 pawn.jobs.EndCurrentJob(JobCondition.InterruptForced, startNewJob: false);
             }
-
-            // Clear queued leave jobs as well.
-            pawn.jobs.ClearQueuedJobs();
         }
     }
 }
