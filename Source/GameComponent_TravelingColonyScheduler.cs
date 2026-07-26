@@ -123,8 +123,11 @@ namespace TravelingColonies
 
         private void ScheduleNext()
         {
-            int days = Rand.RangeInclusive(MinIntervalDays, MaxIntervalDays);
-            nextEventTick = Find.TickManager.TicksGame + (days * TicksPerDay);
+            // Any duration from exactly 2 days through exactly 6 days (not only whole days).
+            int minTicks = MinIntervalDays * TicksPerDay;
+            int maxTicks = MaxIntervalDays * TicksPerDay;
+            int waitTicks = Rand.RangeInclusive(minTicks, maxTicks);
+            nextEventTick = Find.TickManager.TicksGame + waitTicks;
         }
 
         private static void TryFireIncident()

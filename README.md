@@ -12,7 +12,7 @@ RimWorld 1.6 mod that periodically brings in a traveling group looking for a per
 
 ## Features
 
-- Arrivals every **2–6 in-game days** (random)
+- Arrivals every **2–6 in-game days** (any time in that range, not only whole days)
 - Group size is random: **1–5** people
 - You get an **Accept / Reject** choice letter while they are on the map (expires in 1 day)
 - Accept: they join as permanent colonists and **hand over carried gifts**
